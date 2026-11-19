@@ -1,0 +1,17 @@
+#!/bin/sh
+# gc-openspec pre-commit hook (installed by my-city/assets/scripts/openspec-dispatch.sh).
+# A commit that ticks a task in openspec/changes/<change>/tasks.md must also
+# update that change's notes.md, so the next fresh session inherits what was
+# learned.
+status=0
+for tasks in $(git diff --cached --name-only | grep '^openspec/changes/[^/]*/tasks\.md$'); do
+  dir=$(dirname "$tasks")
+  if git diff --cached -U0 -- "$tasks" | grep -q '^+- \[x\]'; then
+    if ! git diff --cached --name-only | grep -qx "$dir/notes.md"; then
+      echo "pre-commit: a task was ticked in $tasks but $dir/notes.md is not staged." >&2
+      echo "pre-commit: append a '## <task-id>' entry to notes.md and stage it with the task." >&2
+      status=1
+    fi
+  fi
+done
+exit $status

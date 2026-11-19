@@ -1,0 +1,8 @@
+# Runs OpenSpec section chains queued by assets/scripts/openspec-dispatch.py:
+# dispatches the next section once the previous one shipped, one per rig.
+[order]
+description = "Dispatch the next OpenSpec section once the previous one shipped"
+trigger = "cooldown"
+interval = "1m"
+exec = "python3 $PACK_DIR/assets/scripts/openspec-advance.py"
+timeout = "2m"
