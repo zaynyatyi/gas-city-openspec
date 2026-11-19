@@ -62,20 +62,32 @@ If the rig or change name is unclear, list them with `gc rig list` and
 list before the real run only if something looks off (dirty tree warning,
 hook not installed, a change already queued).
 
-What it does: one epic bead per change and one child bead per `## N.`
-section of tasks.md with unchecked tasks. The `openspec-advance` order
-(every minute) slings the next section to `<rig>/claude` in a fresh session
-only after the previous section closed as shipped, one running section per
-rig. Each section commits once per task and appends learnings to
-`openspec/changes/<change>/notes.md`; a pre-commit hook enforces the notes.
-The user is mailed when a section blocks (halted chain) and when every
-section shipped.
+What it does: one epic bead per change and, per `## N.` section of
+tasks.md with unchecked tasks, two child beads run in order: a **code** bead
+then a **review** bead. The `openspec-advance` order (every minute) slings
+each to `<rig>/claude` in a fresh session only after the previous bead
+closed as shipped, one running bead per rig. The coding agent commits once
+per task and appends learnings to `openspec/changes/<change>/notes.md` (a
+pre-commit hook enforces the notes). The review agent reviews that diff
+against the specs, fixes the issues and gaps it finds, runs the full test
+suite, and squash-merges the section into the feature branch. The user is
+mailed when a bead needs input, when the chain halts, and when every section
+shipped.
 
-Branches: each change runs on its own branch `openspec/<change>`, created
-from the rig's default branch when its first section is dispatched. The
-change's proposal/design/specs/tasks must already be committed on the
-default branch; if dispatch refuses for that reason, tell the user. Never
-merge a change branch yourself; merging is the user's call after review.
+Branches: each change runs on feature branch `openspec/<change>`, created
+from the rig's default branch when its first section is dispatched. Each
+section is coded on sub-branch `openspec/<change>--s<N>` cut from the
+feature branch and lands on it as one squash commit; the next section is
+dispatched only once the feature branch matches the sub-branch. The change's
+proposal/design/specs/tasks must already be committed on the default branch;
+if dispatch refuses for that reason, tell the user. Never merge the feature
+branch yourself; merging it into the default branch is the user's call.
+
+Waiting for input: a coding or review agent that needs a decision mails
+`human`, sets `openspec.awaiting_input=true` on its bead and waits with the
+bead open, which pauses the chain. If the user gives you the answer, relay
+it with `gc mail reply <that mail's id> --notify -m "<answer>"` so the
+waiting agent wakes up; do not close or reopen the bead for this.
 
 Status: `gc bd --rig <rig> list --label openspec-section --all`.
 Resume a halted chain only on the user's say-so, using the commands in the

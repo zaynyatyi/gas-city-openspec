@@ -3,11 +3,14 @@
 
     openspec-dispatch.py <rig> <change> [--dry-run]
 
-Creates one epic bead for the change and one child bead per `## N.` section
-of tasks.md that still has unchecked tasks. Each section runs in its own fresh
-session on branch openspec/<change>; openspec-advance.py (the `openspec-advance` order) dispatches the next
-section only after the previous one closes as shipped, and only one section
-per rig runs at a time. Also installs the notes.md pre-commit hook in the rig.
+Creates one epic bead for the change and, per `## N.` section of tasks.md that
+still has unchecked tasks, two child beads: a code bead and a review bead.
+The change lives on feature branch openspec/<change>; each section is coded on
+sub-branch openspec/<change>--s<N> in a fresh session, then reviewed, fixed and
+squash-merged into the feature branch by a second fresh session.
+openspec-advance.py (the `openspec-advance` order) dispatches each bead only
+after the previous one closes as shipped, one bead per rig at a time. Also
+installs the notes.md pre-commit hook in the rig.
 """
 import os
 import re
@@ -21,6 +24,7 @@ from openspec_lib import (CHANGE_LABEL, GC, SECTION_LABEL, list_beads, meta,  # 
 
 CITY = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 TEMPLATE = os.path.join(CITY, "assets", "openspec", "section-bead.md")
+REVIEW_TEMPLATE = os.path.join(CITY, "assets", "openspec", "review-bead.md")
 HOOK = os.path.join(CITY, "assets", "openspec", "pre-commit")
 HOOK_MARKER = "gc-openspec pre-commit hook"
 
@@ -106,10 +110,11 @@ def main():
 
     install_hook(rig_path, dry_run)
     template = open(TEMPLATE, encoding="utf-8").read()
+    review_template = open(REVIEW_TEMPLATE, encoding="utf-8").read()
 
     print(f"change '{change}': {len(sections)} section(s) to implement on branch {branch}")
     for s in sections:
-        print(f"  §{s['num']} {s['title']}: {', '.join(s['pending'])}")
+        print(f"  §{s['num']} {s['title']}: {', '.join(s['pending'])} (code + review on {branch}--s{s['num']})")
     if dry_run:
         return
 
@@ -120,17 +125,21 @@ def main():
         CHANGE_LABEL, {"openspec.change": change, "openspec.branch": branch}, issue_type="epic")
     prev = ""
     for s in sections:
-        body = (template.replace("{{CHANGE}}", change).replace("{{SECTION}}", s["num"])
-                .replace("{{SECTION_TITLE}}", s["title"]).replace("{{TASK_IDS}}", ", ".join(s["pending"]))
-                .replace("{{RIG_PATH}}", rig_path).replace("{{BRANCH}}", branch))
-        bead = create_bead(
-            rig_name, f"{change} §{s['num']}: {s['title']}", body, SECTION_LABEL,
-            {"openspec.change": change, "openspec.section": s["num"], "openspec.epic": epic,
-             "openspec.prev": prev, "openspec.branch": branch,
-             "openspec.base": base},
-            parent=epic)
-        print(f"  created {bead} for §{s['num']}")
-        prev = bead
+        sub = f"{branch}--s{s['num']}"
+        for role, tmpl, title in (("code", template, f"{change} §{s['num']}: {s['title']}"),
+                                  ("review", review_template, f"{change} §{s['num']} review: {s['title']}")):
+            body = (tmpl.replace("{{CHANGE}}", change).replace("{{SECTION}}", s["num"])
+                    .replace("{{SECTION_TITLE}}", s["title"]).replace("{{TASK_IDS}}", ", ".join(s["pending"]))
+                    .replace("{{RIG_PATH}}", rig_path).replace("{{BRANCH}}", sub)
+                    .replace("{{FEATURE_BRANCH}}", branch))
+            bead = create_bead(
+                rig_name, title, body, SECTION_LABEL,
+                {"openspec.change": change, "openspec.section": s["num"], "openspec.epic": epic,
+                 "openspec.prev": prev, "openspec.role": role, "openspec.branch": sub,
+                 "openspec.feature_branch": branch, "openspec.base": base},
+                parent=epic)
+            print(f"  created {bead} for §{s['num']} {role}")
+            prev = bead
     print(f"queued as epic {epic}; dispatching the first section")
     run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), "openspec-advance.py")],
         check=False)
