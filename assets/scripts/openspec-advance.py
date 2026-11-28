@@ -129,7 +129,11 @@ def close_finished_epics(rig):
             if show(rig, epic["id"]).get("status") == "closed":
                 continue  # closed by a concurrent run since the listing
             change = meta(epic, "openspec.change")
-            problems = [f"{b['id']}: {p}" for b in kids for p in [unmerged_review(rig, b)] if p]
+            # Only the chain's last bead can still match the feature branch; earlier
+            # reviews were checked when the bead after them was dispatched.
+            prevs = {meta(b, "openspec.prev") for b in kids}
+            problems = [f"{b['id']}: {p}" for b in kids if b["id"] not in prevs
+                        for p in [unmerged_review(rig, b)] if p]
             if problems:
                 if meta(epic, "openspec.halt_notified") != "true":
                     mail_human(f"OpenSpec {change}: last review shipped but not merged",
@@ -139,7 +143,7 @@ def close_finished_epics(rig):
                 continue
             run([GC, "bd", "--rig", rig, "close", epic["id"], "--reason", "all sections shipped"], check=False)
             set_meta(rig, epic["id"], gc__work_outcome="shipped")
-            mail_human(f"OpenSpec {change}: all {len(kids)} sections shipped",
+            mail_human(f"OpenSpec {change}: all {len({meta(b, 'openspec.section') for b in kids})} sections shipped",
                        f"Every section of {change} in rig {rig} is reviewed and squash-merged ({epic['id']}). "
                        f"Review branch {meta(epic, 'openspec.branch') or '(current)'}, archive the change "
                        f"with openspec-archive-change, then merge the branch.")

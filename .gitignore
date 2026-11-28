@@ -10,3 +10,4 @@ hooks/
 .beads-credential-key
 .beads/proxieddb/
 *.gate.lock*
+.dolt-backup/
