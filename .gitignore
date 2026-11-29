@@ -11,3 +11,7 @@ hooks/
 .beads/proxieddb/
 *.gate.lock*
 .dolt-backup/
+
+# Python bytecode
+__pycache__/
+*.pyc
