@@ -2,16 +2,26 @@
 # gc-openspec pre-commit hook (installed by my-city/assets/scripts/openspec-dispatch.sh).
 # A commit that ticks a task in openspec/changes/<change>/tasks.md must also
 # update that change's notes.md, so the next fresh session inherits what was
-# learned.
+# learned. notes.md is agent handoff state read in full by every session, so
+# it is capped at MAX_NOTES_LINES.
+MAX_NOTES_LINES=150
 status=0
 for tasks in $(git diff --cached --name-only | grep '^openspec/changes/[^/]*/tasks\.md$'); do
   dir=$(dirname "$tasks")
   if git diff --cached -U0 -- "$tasks" | grep -q '^+- \[x\]'; then
     if ! git diff --cached --name-only | grep -qx "$dir/notes.md"; then
       echo "pre-commit: a task was ticked in $tasks but $dir/notes.md is not staged." >&2
-      echo "pre-commit: append a '## <task-id>' entry to notes.md and stage it with the task." >&2
+      echo "pre-commit: add a '## Log' line (and any Env/Decisions/Open updates) to notes.md and stage it with the task." >&2
       status=1
     fi
+  fi
+done
+for notes in $(git diff --cached --name-only --diff-filter=AM | grep '^openspec/changes/[^/]*/notes\.md$'); do
+  lines=$(git show ":$notes" | wc -l | tr -d ' ')
+  if [ "$lines" -gt "$MAX_NOTES_LINES" ]; then
+    echo "pre-commit: $notes has $lines lines (max $MAX_NOTES_LINES)." >&2
+    echo "pre-commit: compact it: merge near-duplicates, drop resolved Open items and stale lines." >&2
+    status=1
   fi
 done
 exit $status

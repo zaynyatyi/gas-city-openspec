@@ -26,10 +26,23 @@ into {{FEATURE_BRANCH}}. Do not merge anything yourself.
 3. After EACH task, before starting the next one:
    - Verify it as the task describes.
    - Tick its checkbox in tasks.md.
-   - Append to `openspec/changes/{{CHANGE}}/notes.md` an entry headed
-     `## <task-id> <short title>` with: gotchas hit, decisions made that the
-     spec does not state, and anything a later section must know. Write
-     `- nothing notable` if there is nothing. Keep it short and factual.
+   - Update `openspec/changes/{{CHANGE}}/notes.md`. Only later agents in this
+     chain read it, never a human, so write terse fragments instead of prose.
+     It holds current state, not a diary, so edit it in place. If it is
+     missing, create it with the headings below:
+     - `## Env`: commands, versions and tool gotchas a later session would
+       otherwise rediscover. Change an existing line instead of adding a
+       near-duplicate.
+     - `## Decisions`: `<task-id>: <decision>`, one line each, for choices the
+       spec and design do not state and that later code must respect.
+     - `## Open`: `<target> (<task-id>): <item>`, where the target is `§N`,
+       `review §N` or `archive`. Delete the item once it is resolved.
+     - `## Log`: always add one line, `<task-id>: <summary>`.
+     Leave out anything git already holds: what you changed, how you verified
+     it, test counts, mutation results, file lists. Put verification evidence
+     in the commit message body instead. Keep notes.md under 150 lines (the
+     pre-commit hook enforces this). If an addition would push it over, first
+     merge lines and drop stale ones.
    - Make ONE commit on {{BRANCH}} with that task's changes plus tasks.md and
      notes.md. Message: `<type>(<change>): <task-id> <summary>` with a
      conventional type (feat, fix, chore, test, docs, build). Stage files by
@@ -49,7 +62,7 @@ into {{FEATURE_BRANCH}}. Do not merge anything yourself.
      Answer with: gc mail reply <id of this mail> --notify -m '<answer>'"`
    - End your turn and wait. Do NOT close the bead; the chain stays paused
      while it is open. When the reply arrives (`gc mail inbox`), record the
-     answer in notes.md, clear the flag
+     answer as a `## Decisions` line in notes.md, clear the flag
      (`--set-metadata openspec.awaiting_input=false`) and continue.
    Close as `gc.work_outcome=blocked` only if the user tells you to stop.
 

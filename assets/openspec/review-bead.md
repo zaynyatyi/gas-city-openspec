@@ -50,16 +50,26 @@ skeptical reviewer, fix what is wrong, and land it.
    config, notes.md) and run the full test suite plus lint/typecheck/build
    where they exist, with a timeout. All must pass. Fix failures you or the
    coding agent caused; if a failure predates this section, ask the user as in
-   step 3 instead of ignoring it. Then append to notes.md an entry
-   `## review §{{SECTION}}` listing the findings, how each was addressed, and
-   the checks you ran; commit it with the last fix. `git status` must be clean.
+   step 3 instead of ignoring it. Then compact notes.md, which only later
+   agents in this chain read. Keep it as terse fragments and keep its
+   sections (Env, Decisions, Open, Log):
+   - Delete `## Open` items that this section resolved or that target
+     `review §{{SECTION}}`, once you have dealt with them.
+   - Delete lines that no later section or the archive step can need, and
+     merge near-duplicates.
+   - Add only what later sections must know because of your fixes.
+   - Add one `## Log` line: `review §{{SECTION}}: <N> findings fixed`.
+   - Keep it under 150 lines.
+   The findings, how you fixed each one, and the checks you ran go in the
+   squash commit message (step 5), not in notes.md. Commit notes.md with the
+   last fix. `git status` must be clean.
 
 5. Squash-merge into the feature branch:
 
        git checkout {{FEATURE_BRANCH}}
        git merge --squash {{BRANCH}}
        git commit -m "<type>(<change>): §{{SECTION}} {{SECTION_TITLE}}" \
-                  -m "<one line per task {{TASK_IDS}}, then 'Review: <findings fixed>'>"
+                  -m "<one line per task {{TASK_IDS}}, then 'Review: <findings and fixes>', then 'Checks: <commands run>'>"
 
    If the merge conflicts, abort it (`git merge --abort`, `git checkout
    {{BRANCH}}`) and ask the user as in step 3. After committing, confirm
